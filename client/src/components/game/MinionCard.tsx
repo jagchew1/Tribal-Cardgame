@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
-import { CardData, MinionInstance, TRIBE_COLORS, TRIBE_NAMES, Tribe } from './gameData';
+import { CardData, MinionInstance, TRIBE_COLORS, TRIBE_NAMES, Tribe, TRIBE_STRENGTHS } from './gameData';
 import { Sword, Shield, Coins, Sprout } from 'lucide-react';
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 
 interface MinionCardProps {
   card: CardData | MinionInstance;
@@ -38,21 +39,27 @@ export default function MinionCard({
   const statSize = size === 'hand' ? 'text-xl' : 'text-lg';
   const nameSize = size === 'hand' ? 'text-sm' : 'text-xs';
 
+  const hoverText = isSeed
+    ? 'Seed: Enables forest growth (+1/+1) at end of turn.'
+    : TRIBE_STRENGTHS[card.tribe];
+
   return (
-    <div
-      onClick={disabled ? undefined : onClick}
-      data-testid={`card-${card.id}`}
-      className={cn(
-        'relative rounded-xl border-2 overflow-hidden transition-all duration-200 cursor-pointer select-none',
-        sizeClasses,
-        colors.border,
-        disabled && 'opacity-50 grayscale cursor-not-allowed',
-        selected && 'ring-4 ring-yellow-400 scale-105 z-10',
-        canAttack && !selected && 'ring-2 ring-green-400 animate-pulse',
-        isTarget && 'ring-2 ring-red-400',
-        !disabled && !selected && 'hover:scale-105 hover:z-10'
-      )}
-    >
+    <HoverCard>
+      <HoverCardTrigger asChild>
+        <div
+          onClick={disabled ? undefined : onClick}
+          data-testid={`card-${card.id}`}
+          className={cn(
+            'relative rounded-xl border-2 overflow-hidden transition-all duration-200 cursor-pointer select-none',
+            sizeClasses,
+            colors.border,
+            disabled && 'opacity-50 grayscale cursor-not-allowed',
+            selected && 'ring-4 ring-yellow-400 scale-105 z-10',
+            canAttack && !selected && 'ring-2 ring-green-400 animate-pulse',
+            isTarget && 'ring-2 ring-red-400',
+            !disabled && !selected && 'hover:scale-105 hover:z-10'
+          )}
+        >
       <div className={cn('absolute inset-0 bg-gradient-to-b', colors.bg)} />
       
       <div className="absolute top-1 left-1 w-8 h-8 rounded-full bg-amber-600 border-2 border-amber-400 flex items-center justify-center shadow-lg z-10">
@@ -101,6 +108,23 @@ export default function MinionCard({
           </span>
         </div>
       </div>
-    </div>
+        </div>
+      </HoverCardTrigger>
+      <HoverCardContent>
+        <div className="flex items-start gap-3">
+          <div className="w-8 h-8 rounded bg-slate-800 flex items-center justify-center">
+            {isSeed ? (
+              <Sprout className="w-5 h-5 text-emerald-300" />
+            ) : (
+              <img src={card.image} alt={card.name} className="w-8 h-8 object-cover rounded" />
+            )}
+          </div>
+          <div className="flex-1">
+            <div className="font-display text-sm text-white">{TRIBE_NAMES[card.tribe]}</div>
+            <div className="text-xs text-slate-300">{hoverText}</div>
+          </div>
+        </div>
+      </HoverCardContent>
+    </HoverCard>
   );
 }

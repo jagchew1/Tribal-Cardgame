@@ -31,7 +31,9 @@ function shuffleArray<T>(array: T[]): T[] {
 }
 
 export function drawCards(count: number): CardDefinition[] {
-  const shuffled = shuffleArray(CARD_DEFINITIONS);
+  // Exclude tokens (e.g., seed) from normal draws
+  const pool = CARD_DEFINITIONS.filter((c) => c.id !== 'seed');
+  const shuffled = shuffleArray(pool);
   return shuffled.slice(0, count);
 }
 

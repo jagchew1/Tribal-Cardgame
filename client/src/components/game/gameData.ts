@@ -82,3 +82,10 @@ export const TRIBE_NAMES: Record<Tribe, string> = {
   forest: 'Forest',
   robot: 'Robot',
 };
+
+// Short descriptions shown on hover
+export const TRIBE_STRENGTHS: Record<Tribe, string> = {
+  alien: 'Alien: Momentum — can attack immediately on play.',
+  forest: 'Forest: Seeds enable end-turn +1/+1 growth.',
+  robot: 'Robot: Repairs at end of turn; extra with Repair Bot.',
+};
