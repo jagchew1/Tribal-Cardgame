@@ -1,22 +1,60 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { CARD_DEFINITIONS, TRIBE_COLORS, TRIBE_NAMES, Tribe } from '@/components/game/gameData';
 import MinionCard from '@/components/game/MinionCard';
 import GameBoard from '@/components/game/GameBoard';
-import { Swords, Users, BookOpen, Play, ChevronLeft, ChevronRight } from 'lucide-react';
+import MultiplayerGameBoard from '@/components/game/MultiplayerGameBoard';
+import GameLobby from '@/components/game/GameLobby';
+import { Swords, Users, BookOpen, Play, ChevronLeft, Monitor } from 'lucide-react';
 
-type Screen = 'menu' | 'game' | 'cards';
+type Screen = 'menu' | 'local-game' | 'multiplayer-lobby' | 'multiplayer-game' | 'cards';
+
+function generatePlayerId(): string {
+  const stored = localStorage.getItem('playerId');
+  if (stored) return stored;
+  const newId = `player-${Math.random().toString(36).substr(2, 9)}`;
+  localStorage.setItem('playerId', newId);
+  return newId;
+}
 
 export default function Home() {
   const [screen, setScreen] = useState<Screen>('menu');
   const [selectedTribe, setSelectedTribe] = useState<Tribe>('alien');
+  const [playerId] = useState(generatePlayerId);
+  const [currentGameId, setCurrentGameId] = useState<string | null>(null);
 
   const tribes: Tribe[] = ['alien', 'forest', 'robot'];
   const filteredCards = CARD_DEFINITIONS.filter(c => c.tribe === selectedTribe);
 
-  if (screen === 'game') {
+  if (screen === 'local-game') {
     return <GameBoard />;
+  }
+
+  if (screen === 'multiplayer-lobby') {
+    return (
+      <GameLobby
+        playerId={playerId}
+        onGameStart={(gameId) => {
+          setCurrentGameId(gameId);
+          setScreen('multiplayer-game');
+        }}
+        onBack={() => setScreen('menu')}
+      />
+    );
+  }
+
+  if (screen === 'multiplayer-game' && currentGameId) {
+    return (
+      <MultiplayerGameBoard
+        gameId={currentGameId}
+        playerId={playerId}
+        onLeave={() => {
+          setCurrentGameId(null);
+          setScreen('menu');
+        }}
+      />
+    );
   }
 
   if (screen === 'cards') {
@@ -81,12 +119,23 @@ export default function Home() {
       <div className="flex flex-col gap-4 w-full max-w-sm">
         <Button 
           size="lg"
-          onClick={() => setScreen('game')}
-          data-testid="button-play"
+          onClick={() => setScreen('multiplayer-lobby')}
+          data-testid="button-multiplayer"
           className="gap-3 text-lg py-6 bg-gradient-to-r from-amber-600 to-amber-700"
         >
-          <Play className="w-6 h-6" />
-          Play Game
+          <Users className="w-6 h-6" />
+          Play Online (2 Players)
+        </Button>
+
+        <Button 
+          size="lg"
+          variant="secondary"
+          onClick={() => setScreen('local-game')}
+          data-testid="button-local"
+          className="gap-3 text-lg py-6"
+        >
+          <Monitor className="w-6 h-6" />
+          Local Game (Same Screen)
         </Button>
 
         <Button 
@@ -124,8 +173,7 @@ export default function Home() {
       </div>
 
       <div className="mt-12 text-center text-slate-500 text-sm">
-        <p>2 Player Local PvP</p>
-        <p className="mt-1">Click cards to select, click again to play</p>
+        <p>Your Player ID: <span className="font-mono text-slate-400">{playerId.slice(0, 12)}...</span></p>
       </div>
     </div>
   );
