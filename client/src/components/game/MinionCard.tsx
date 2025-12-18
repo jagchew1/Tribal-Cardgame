@@ -1,0 +1,99 @@
+import { cn } from '@/lib/utils';
+import { CardData, MinionInstance, TRIBE_COLORS, TRIBE_NAMES, Tribe } from './gameData';
+import { Sword, Shield, Coins } from 'lucide-react';
+
+interface MinionCardProps {
+  card: CardData | MinionInstance;
+  size?: 'hand' | 'battlefield';
+  disabled?: boolean;
+  selected?: boolean;
+  canAttack?: boolean;
+  isTarget?: boolean;
+  onClick?: () => void;
+}
+
+function isMinionInstance(card: CardData | MinionInstance): card is MinionInstance {
+  return 'instanceId' in card;
+}
+
+export default function MinionCard({
+  card,
+  size = 'hand',
+  disabled = false,
+  selected = false,
+  canAttack = false,
+  isTarget = false,
+  onClick,
+}: MinionCardProps) {
+  const colors = TRIBE_COLORS[card.tribe];
+  const isInstance = isMinionInstance(card);
+  const currentDefense = isInstance ? card.currentDefense : card.defense;
+  const damaged = isInstance && card.currentDefense < card.defense;
+  
+  const sizeClasses = size === 'hand' 
+    ? 'w-36 h-52' 
+    : 'w-28 h-40';
+  
+  const statSize = size === 'hand' ? 'text-xl' : 'text-lg';
+  const nameSize = size === 'hand' ? 'text-sm' : 'text-xs';
+
+  return (
+    <div
+      onClick={disabled ? undefined : onClick}
+      data-testid={`card-${card.id}`}
+      className={cn(
+        'relative rounded-xl border-2 overflow-hidden transition-all duration-200 cursor-pointer select-none',
+        sizeClasses,
+        colors.border,
+        disabled && 'opacity-50 grayscale cursor-not-allowed',
+        selected && 'ring-4 ring-yellow-400 scale-105 z-10',
+        canAttack && !selected && 'ring-2 ring-green-400 animate-pulse',
+        isTarget && 'ring-2 ring-red-400',
+        !disabled && !selected && 'hover:scale-105 hover:z-10'
+      )}
+    >
+      <div className={cn('absolute inset-0 bg-gradient-to-b', colors.bg)} />
+      
+      <div className="absolute top-1 left-1 w-8 h-8 rounded-full bg-amber-600 border-2 border-amber-400 flex items-center justify-center shadow-lg z-10">
+        <span className="font-game font-bold text-white text-lg">{card.cost}</span>
+      </div>
+      
+      <div className={cn('absolute top-1 right-1 px-2 py-0.5 rounded text-xs font-game uppercase tracking-wide', colors.accent)}>
+        {TRIBE_NAMES[card.tribe]}
+      </div>
+      
+      <div className="relative h-24 mt-8 mx-2 rounded-lg overflow-hidden border border-white/20">
+        <img 
+          src={card.image} 
+          alt={card.name}
+          className="w-full h-full object-cover"
+        />
+      </div>
+      
+      <div className={cn(
+        'relative px-2 py-1 text-center font-display font-bold text-white truncate',
+        nameSize
+      )}>
+        {card.name}
+      </div>
+      
+      <div className="absolute bottom-1 left-0 right-0 flex justify-between px-2">
+        <div className="w-10 h-10 rounded-full bg-red-700 border-2 border-red-500 flex items-center justify-center shadow-lg">
+          <Sword className="w-3 h-3 text-white absolute -top-0.5 -right-0.5" />
+          <span className={cn('font-game font-bold text-white', statSize)}>{card.attack}</span>
+        </div>
+        
+        <div className="w-10 h-10 rounded-full bg-blue-700 border-2 border-blue-500 flex items-center justify-center shadow-lg">
+          <Shield className="w-3 h-3 text-white absolute -top-0.5 -right-0.5" />
+          <span className={cn(
+            'font-game font-bold',
+            statSize,
+            damaged ? 'text-red-300' : 'text-white'
+          )}>
+            {currentDefense}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}

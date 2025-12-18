@@ -86,6 +86,8 @@ export default {
         sans: ["var(--font-sans)"],
         serif: ["var(--font-serif)"],
         mono: ["var(--font-mono)"],
+        display: ["Cinzel", "serif"],
+        game: ["Oxanium", "sans-serif"],
       },
       keyframes: {
         "accordion-down": {
