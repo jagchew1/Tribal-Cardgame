@@ -7,6 +7,8 @@ export const CARD_DEFINITIONS: CardDefinition[] = [
   { id: 'nebula-stalker', name: 'Nebula Stalker', tribe: 'alien', attack: 3, defense: 3, cost: 3 },
   { id: 'cosmic-horror', name: 'Cosmic Horror', tribe: 'alien', attack: 5, defense: 4, cost: 5 },
   { id: 'star-devourer', name: 'Star Devourer', tribe: 'alien', attack: 7, defense: 6, cost: 7 },
+  // Token used by forest mechanics
+  { id: 'seed', name: 'Seed', tribe: 'forest', attack: 0, defense: 1, cost: 0 },
   { id: 'woodland-sprite', name: 'Woodland Sprite', tribe: 'forest', attack: 1, defense: 1, cost: 1 },
   { id: 'mossy-treant', name: 'Mossy Treant', tribe: 'forest', attack: 1, defense: 3, cost: 2 },
   { id: 'wild-boar', name: 'Wild Boar', tribe: 'forest', attack: 4, defense: 2, cost: 3 },
@@ -74,6 +76,21 @@ export function joinGame(game: GameState, playerId: string): GameState {
 
 let instanceCounter = 0;
 
+function createSeedMinion(): MinionInstance {
+  return {
+    instanceId: `minion-${++instanceCounter}`,
+    cardId: 'seed',
+    name: 'Seed',
+    tribe: 'forest',
+    attack: 0,
+    defense: 1,
+    cost: 0,
+    currentDefense: 1,
+    canAttack: false,
+    justPlayed: true,
+  };
+}
+
 export function playCard(
   game: GameState, 
   playerId: string, 
@@ -98,15 +115,21 @@ export function playCard(
     defense: card.defense,
     cost: card.cost,
     currentDefense: card.defense,
-    canAttack: false,
-    justPlayed: true,
+    // Alien momentum: ignore summoning sickness on play
+    canAttack: card.tribe === 'alien',
+    justPlayed: card.tribe === 'alien' ? false : true,
   };
+  // Forest seeds: spawn a Seed token if space remains
+  let battlefield: MinionInstance[] = [...player.battlefield, newMinion];
+  if (card.tribe === 'forest' && battlefield.length < 7) {
+    battlefield = [...battlefield, createSeedMinion()];
+  }
 
   const updatedPlayer: PlayerState = {
     ...player,
     hand: player.hand.filter((_, i) => i !== handIndex),
     gold: player.gold - card.cost,
-    battlefield: [...player.battlefield, newMinion],
+    battlefield,
   };
 
   if (player.playerNumber === 1) {
@@ -215,14 +238,48 @@ export function endTurn(game: GameState, playerId: string): GameState {
   const newTurnNumber = nextPlayerNumber === 1 ? game.turnNumber + 1 : game.turnNumber;
   const newMaxGold = Math.min(10, nextPlayer.maxGold + 1);
   const newCard = drawCards(1)[0];
-
-  const updatedCurrentPlayer: PlayerState = {
+  // Clear summoning sickness for current player's minions
+  let updatedCurrentPlayer: PlayerState = {
     ...currentPlayer,
     battlefield: currentPlayer.battlefield.map(m => ({
       ...m,
       justPlayed: false,
     })),
   };
+
+  // Robot repair: end of your turn, repair robots (+1, or +2 with repair-bot) up to base defense
+  const hasRepairBot = updatedCurrentPlayer.battlefield.some(m => m.cardId === 'repair-bot');
+  updatedCurrentPlayer = {
+    ...updatedCurrentPlayer,
+    battlefield: updatedCurrentPlayer.battlefield.map(m => {
+      if (m.tribe !== 'robot') return m;
+      const inc = hasRepairBot ? 2 : 1;
+      const newDefense = Math.min(m.currentDefense + inc, m.defense);
+      return { ...m, currentDefense: newDefense };
+    }),
+  };
+
+  // Forest growth: buff a random forest minion (+1/+1) only if a Seed is present on board
+  const hasSeed = updatedCurrentPlayer.battlefield.some(m => m.cardId === 'seed');
+  if (hasSeed) {
+    const forestIndices = updatedCurrentPlayer.battlefield
+      .map((m, i) => (m.tribe === 'forest' ? i : -1))
+      .filter(i => i >= 0);
+    if (forestIndices.length > 0) {
+      const idx = forestIndices[Math.floor(Math.random() * forestIndices.length)];
+      const target = updatedCurrentPlayer.battlefield[idx];
+      const buffed: MinionInstance = {
+        ...target,
+        attack: target.attack + 1,
+        defense: target.defense + 1,
+        currentDefense: target.currentDefense + 1,
+      };
+      updatedCurrentPlayer = {
+        ...updatedCurrentPlayer,
+        battlefield: updatedCurrentPlayer.battlefield.map((m, i) => (i === idx ? buffed : m)),
+      };
+    }
+  }
 
   const updatedNextPlayer: PlayerState = {
     ...nextPlayer,

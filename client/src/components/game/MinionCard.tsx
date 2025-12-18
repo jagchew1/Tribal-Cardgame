@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 import { CardData, MinionInstance, TRIBE_COLORS, TRIBE_NAMES, Tribe } from './gameData';
-import { Sword, Shield, Coins } from 'lucide-react';
+import { Sword, Shield, Coins, Sprout } from 'lucide-react';
 
 interface MinionCardProps {
   card: CardData | MinionInstance;
@@ -29,6 +29,7 @@ export default function MinionCard({
   const isInstance = isMinionInstance(card);
   const currentDefense = isInstance ? card.currentDefense : card.defense;
   const damaged = isInstance && card.currentDefense < card.defense;
+  const isSeed = card.id === 'seed';
   
   const sizeClasses = size === 'hand' 
     ? 'w-36 h-52' 
@@ -63,11 +64,17 @@ export default function MinionCard({
       </div>
       
       <div className="relative h-24 mt-8 mx-2 rounded-lg overflow-hidden border border-white/20">
-        <img 
-          src={card.image} 
-          alt={card.name}
-          className="w-full h-full object-cover"
-        />
+        {isSeed ? (
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-emerald-800 to-green-900">
+            <Sprout className="w-10 h-10 text-emerald-300" />
+          </div>
+        ) : (
+          <img 
+            src={card.image} 
+            alt={card.name}
+            className="w-full h-full object-cover"
+          />
+        )}
       </div>
       
       <div className={cn(
